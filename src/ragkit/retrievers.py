@@ -18,7 +18,10 @@ class BM25:
 
     def __init__(self, docs: list[str]):
         from rank_bm25 import BM25Okapi
-        self.index = BM25Okapi([tokenize(d) for d in docs])
+        tokens = [tokenize(d) for d in docs]
+        if not any(tokens):
+            raise ValueError("BM25 needs at least one document with a searchable word")
+        self.index = BM25Okapi(tokens)
 
     def search(self, query: str, k: int = 50) -> list[int]:
         scores = self.index.get_scores(tokenize(query))

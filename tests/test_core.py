@@ -86,3 +86,27 @@ def test_cli_rejects_empty_evaluation_before_loading_data(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         evaluate.main()
     assert exc.value.code == 2
+
+
+def test_tokenize_drops_stop_words_and_punctuation():
+    assert tokenize("") == []
+    assert tokenize("The of and!") == []
+    assert tokenize("Who wrote Hamlet?") == ["wrote", "hamlet"]
+
+
+def test_build_on_an_empty_dataset_returns_nothing():
+    assert build({"data": []}) == ([], [])
+    assert build({"data": [{"paragraphs": [{"context": "text", "qas": []}]}]}) == (["text"], [])
+
+
+def test_bm25_rejects_an_empty_or_all_stop_word_corpus():
+    with pytest.raises(ValueError, match="searchable word"):
+        BM25([])
+    with pytest.raises(ValueError, match="searchable word"):
+        BM25(["the of and", ""])
+
+
+def test_bm25_query_with_no_match_returns_documents_in_id_order():
+    index = BM25(["alpha beta", "gamma delta"])
+    assert index.search("zzzz", k=5) == [0, 1]
+    assert index.search("", k=1) == [0]

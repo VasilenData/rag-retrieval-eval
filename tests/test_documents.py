@@ -122,3 +122,20 @@ def test_search_closes_database_handles_on_success_and_sql_failure(tmp_path):
     with pytest.raises(sqlite3.OperationalError):
         search(broken, "atomic")
     broken.unlink()
+
+
+def test_identical_content_under_two_paths_keeps_separate_identities(tmp_path):
+    root = tmp_path / "source"
+    root.mkdir()
+    (root / "a.txt").write_text("shared sentinel words", encoding="utf-8")
+    (root / "b.txt").write_text("shared sentinel words", encoding="utf-8")
+    database = tmp_path / "index.sqlite"
+    assert sync(root, database)["documents"] == 2
+    hits = search(database, "sentinel")
+    assert [hit["path"] for hit in hits] == ["a.txt", "b.txt"]
+    assert len({hit["document_id"] for hit in hits}) == 2 and len({hit["chunk_id"] for hit in hits}) == 2
+    assert hits[0]["source_sha256"] == hits[1]["source_sha256"]
+    (root / "a.txt").unlink()
+    result = sync(root, database)
+    assert result["deleted"] == 1 and result["unchanged"] == 1
+    assert [hit["path"] for hit in search(database, "sentinel")] == ["b.txt"]

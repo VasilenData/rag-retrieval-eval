@@ -36,9 +36,18 @@ def test_tokenize_drops_stopwords():
     assert tokenize("What is the capital of France?") == ["capital", "france"]
 
 
+def test_tokenize_documents_current_unicode_fragments():
+    assert tokenize("café Zürich 東京") == ["caf", "z", "rich"]
+
+
 def test_bm25_finds_keyword_match():
     docs = ["cats purr softly", "the river flows to the sea", "stock markets fell sharply"]
     assert BM25(docs).search("sea river", k=1) == [1]
+
+
+def test_bm25_searches_accented_unicode_query_with_current_tokenization():
+    docs = ["Paris museum", "Café Zürich landmarks", "Café Paris", "Basel tourism"]
+    assert BM25(docs).search("café Zürich", k=1) == [1]
 
 
 def test_build_and_sample_are_deterministic():
@@ -110,3 +119,9 @@ def test_bm25_query_with_no_match_returns_documents_in_id_order():
     index = BM25(["alpha beta", "gamma delta"])
     assert index.search("zzzz", k=5) == [0, 1]
     assert index.search("", k=1) == [0]
+
+
+@pytest.mark.parametrize("query", ["?!", "😀🚀", "東京"])
+def test_bm25_returns_no_results_for_queries_without_searchable_tokens(query):
+    index = BM25(["alpha beta", "gamma delta"])
+    assert index.search(query, k=2) == []

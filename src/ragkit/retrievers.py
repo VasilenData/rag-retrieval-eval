@@ -24,7 +24,10 @@ class BM25:
         self.index = BM25Okapi(tokens)
 
     def search(self, query: str, k: int = 50) -> list[int]:
-        scores = self.index.get_scores(tokenize(query))
+        query_tokens = tokenize(query)
+        if query and not query_tokens:
+            return []
+        scores = self.index.get_scores(query_tokens)
         return [int(i) for i in np.argsort(-scores, kind="stable")[:k]]
 
 
